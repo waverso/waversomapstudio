@@ -4,6 +4,8 @@ namespace
 {
     struct Bounds
     {
+        using RenderBox = bool (*)(CEntity&, CVector& boxMin, CVector& boxMax, CVector& position, Utils::RotationBasis& rotation);
+
         CVector& minimum;
         CVector& maximum;
         Utils::RotationBasis space;
@@ -17,10 +19,15 @@ namespace
         }
 
         template <class Callback>
-        static void ForEachBoxCorner(const CVector& boxMin, const CVector& boxMax, CVector position,
-            Utils::RotationBasis rotation, Callback&& callback, CEntity* entity = nullptr, float scale = 1.0f)
+        static void ForEachBoxCorner(CVector boxMin, CVector boxMax, CVector position,
+            Utils::RotationBasis rotation, Callback&& callback, CEntity* entity = nullptr, float scale = 1.0f,
+            RenderBox renderBox = nullptr)
         {
-            if (entity)
+            if (entity && renderBox && renderBox(*entity, boxMin, boxMax, position, rotation))
+            {
+                scale = 1.0f;
+            }
+            else if (entity)
             {
                 position = entity->GetPosition();
                 if (entity->m_matrix)
@@ -54,7 +61,8 @@ namespace
 
         template <class Callback>
         static void ForEachModelCorner(int modelId, const CVector& position, const Utils::RotationBasis& rotation,
-            Callback&& callback, CEntity* entity = nullptr, float scale = 1.0f, float clearance = 0.0f)
+            Callback&& callback, CEntity* entity = nullptr, float scale = 1.0f, float clearance = 0.0f,
+            RenderBox renderBox = nullptr)
         {
             const auto model = ObjectBrowser::GetModel(modelId);
             CVector boxMin(model.boundsMin[0], model.boundsMin[1], model.boundsMin[2]);
@@ -78,12 +86,12 @@ namespace
             {
                 boxMin.z -= clearance / scale;
             }
-            ForEachBoxCorner(boxMin, boxMax, position, rotation, callback, entity, scale);
+            ForEachBoxCorner(boxMin, boxMax, position, rotation, callback, entity, scale, renderBox);
         }
 
         template <class Callback>
         static void ForEachItemCorner(const EditorScene& scene, int index, const EditorScene::WorldTransform& world, bool live,
-            Callback&& callback, float clearance = 0.0f, bool includeEmpty = false)
+            Callback&& callback, float clearance = 0.0f, bool includeEmpty = false, RenderBox renderBox = nullptr)
         {
             const auto& data = scene.data[index];
             const Utils::RotationBasis identity;
@@ -92,13 +100,13 @@ namespace
                 const int modelId = data.model.Get().modelId;
                 const auto applied = ModelConstraints::AppliedRotation(modelId, world.eulerDeg);
                 ForEachModelCorner(modelId, world.pos, Utils::EulerDegreesToBasis(applied.data()), callback,
-                    live && g_objectRuntime ? g_objectRuntime->Runtime(index).obj : nullptr);
+                    live && g_objectRuntime ? g_objectRuntime->Runtime(index).obj : nullptr, 1.0f, 0.0f, renderBox);
             }
             else if (data.vehicle.HasValue())
             {
                 const float yaw[3] = { 0.0f, 0.0f, world.eulerDeg[2] };
                 ForEachModelCorner(data.vehicle.Get().modelId, world.pos, Utils::EulerDegreesToBasis(yaw), callback,
-                    live && g_vehicleRuntime ? g_vehicleRuntime->GetVehicle(index) : nullptr);
+                    live && g_vehicleRuntime ? g_vehicleRuntime->GetVehicle(index) : nullptr, 1.0f, 0.0f, renderBox);
             }
             else if (data.actor.HasValue())
             {
@@ -106,7 +114,8 @@ namespace
                 const float yaw[3] = { 0.0f, 0.0f, world.eulerDeg[2] };
                 ForEachBoxCorner(CVector(model.boundsMin[0], model.boundsMin[1], model.boundsMin[2]),
                     CVector(model.boundsMax[0], model.boundsMax[1], model.boundsMax[2]), world.pos,
-                    Utils::EulerDegreesToBasis(yaw), callback, live && g_actorRuntime ? g_actorRuntime->GetPed(index) : nullptr);
+                    Utils::EulerDegreesToBasis(yaw), callback, live && g_actorRuntime ? g_actorRuntime->GetPed(index) : nullptr,
+                    1.0f, renderBox);
             }
             else if (data.pickup.HasValue())
             {
@@ -119,7 +128,7 @@ namespace
                 const float scale = PickupRuntime::GetVisualScale(modelId);
                 ForEachModelCorner(modelId, position, identity, callback,
                     live && g_pickupRuntime ? g_pickupRuntime->GetObject(index) : nullptr, scale > 0.0f ? scale : 1.0f,
-                    clearance);
+                    clearance, renderBox);
             }
             else if (data.boxArea.HasValue())
             {
@@ -204,29 +213,39 @@ namespace
         }
     };
 
+    template <class Callback>
+    void ForEachSelectedItem(const EditorScene& scene, Callback&& callback)
+    {
+        int selectedDepth = -1;
+        for (int index : scene.DisplayOrder())
+        {
+            const int depth = scene.HierarchyDepth(index);
+            if (depth <= selectedDepth)
+            {
+                selectedDepth = -1;
+            }
+            if (selectedDepth < 0)
+            {
+                if (!scene.items[index].selected)
+                {
+                    continue;
+                }
+                selectedDepth = depth;
+            }
+            callback(index);
+        }
+    }
+
     bool ComputeSelectionBounds(CVector& outMinimum, CVector& outMaximum, bool includeEmpty)
     {
         Bounds bounds(outMinimum, outMaximum);
         if (g_scene)
         {
-            int selectedDepth = -1;
-            for (int index : g_scene->DisplayOrder())
-            {
-                const int depth = g_scene->HierarchyDepth(index);
-                if (depth <= selectedDepth)
+            ForEachSelectedItem(*g_scene,
+                [&](int index)
                 {
-                    selectedDepth = -1;
-                }
-                if (selectedDepth < 0)
-                {
-                    if (!g_scene->items[index].selected)
-                    {
-                        continue;
-                    }
-                    selectedDepth = depth;
-                }
-                bounds.IncludeItem(*g_scene, index, g_scene->world[index], true, includeEmpty);
-            }
+                    bounds.IncludeItem(*g_scene, index, g_scene->world[index], true, includeEmpty);
+                });
         }
         if (g_scenePicker)
         {

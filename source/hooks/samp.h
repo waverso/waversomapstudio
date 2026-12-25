@@ -26,7 +26,7 @@ struct SampUi
 struct SampFunctions
 {
     uint32_t refGame, setCursorMode, inputClose, dialogHide, scoreboardEnable, f4Disable, cursorMode, addChatMessage,
-        prepClassSel, processLobby, helpDialog;
+        prepClassSel, processLobby, helpDialog, textDrawPoolDraw;
 };
 struct SampPools
 {
@@ -65,7 +65,7 @@ class SampIntegration
     bool IsLocalPlayerAccessory(const CEntity* entity) const;
 
     private:
-    bool ResolveVersion();
+    const char* ResolveVersion();
     bool InstallOverlayHooks();
     void RemoveOverlayHooks();
     bool BeginOverlayProjectionShift();
@@ -92,9 +92,10 @@ class SampIntegration
     bool m_prepClassPatched = false;
     uint8_t m_lobbySaved = 0;
     bool m_lobbyPatched = false;
+    uint8_t m_textDrawSaved = 0;
+    bool m_textDrawPatched = false;
     uint8_t m_r1WeatherSaved[3] = { 0 };
     bool m_r1WeatherPatched = false;
-    bool m_versionResolved = false;
     bool m_initialized = false;
     bool m_editActive = false;
     bool m_overlayHooksInstalled = false;

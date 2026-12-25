@@ -19,6 +19,7 @@ namespace StudioInfo
 {
     inline constexpr char RepositoryUrl[] = "https://github.com/waverso/waversomapstudio";
     inline constexpr char YouTubeUrl[] = "https://youtube.com/@waverso";
+    inline constexpr char DonateUrl[] = "https://github.com/sponsors/waverso?frequency=one-time&amount=1";
     inline constexpr char ReleasesUrl[] = "https://github.com/waverso/waversomapstudio/releases/latest";
 
     enum class UpdateState

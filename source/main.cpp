@@ -187,6 +187,7 @@ static void UpdateAfter()
     {
         g_scenePicker->ValidateSelection();
     }
+    g_gizmos->CaptureSelectionBounds();
     Selection::UpdateGizmoBinding();
     g_scene->UpdateWorldTransforms();
     Selection::UpdateBoxAreaGizmoBinding();
@@ -223,7 +224,7 @@ struct MapStudioPlugin
             if (g_freeCamera)
             {
                 g_freeCamera->SetVisualWorldProjectionPass(false);
-                g_freeCamera->ApplyVisualNavigationRender();
+                g_freeCamera->BeginVisualOverlayRender();
             }
             if (g_collisionRenderer)
             {
@@ -266,6 +267,20 @@ struct MapStudioPlugin
             if (g_freeCamera)
             {
                 g_freeCamera->SetVisualWorldProjectionPass(false);
+            }
+        };
+        plugin::Events::drawHudEvent.before += []
+        {
+            if (g_freeCamera)
+            {
+                g_freeCamera->BeginHudRender();
+            }
+        };
+        plugin::Events::drawHudEvent.after += []
+        {
+            if (g_freeCamera)
+            {
+                g_freeCamera->EndHudRender();
             }
         };
         plugin::Events::processScriptsEvent.before += []

@@ -38,7 +38,7 @@ class GamePatches
     static void Apply(PatchSite& site, PatchState s);
     static void ApplyMany(PatchSite* sites, size_t n, PatchState s);
 
-    PatchSite m_hideHud[3];
+    PatchSite m_hideHud[5];
     PatchSite m_noRadio[2];
     PatchSite m_noTargetBlip[1];
     PatchSite m_noGaragesCamera[1];

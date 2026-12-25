@@ -245,3 +245,105 @@ void Selection::HandleInput(ImGuiIO& io)
 
     DeleteUnifiedSelection();
 }
+
+namespace
+{
+    void ReadAtomicLocalBox(CEntity& entity, CVector& boxMin, CVector& boxMax)
+    {
+        struct LocalBox
+        {
+            const RpGeometry* geometry = nullptr;
+            const RwV3d* vertices = nullptr;
+            int count = 0;
+            CVector minimum, maximum;
+            bool valid = false;
+        };
+        auto* geometry = RpAtomicGetGeometry(entity.m_pRwAtomic);
+        if (!geometry || RpGeometryGetNumMorphTargets(geometry) != 1)
+        {
+            return;
+        }
+        const auto* vertices = RpMorphTargetGetVertices(RpGeometryGetMorphTarget(geometry, 0));
+        const int count = RpGeometryGetNumVertices(geometry);
+        if (!vertices || count <= 0)
+        {
+            return;
+        }
+
+        static std::unordered_map<int, LocalBox> localBoxes;
+        auto& box = localBoxes[entity.m_nModelIndex];
+        if (box.geometry != geometry || box.vertices != vertices || box.count != count)
+        {
+            box.geometry = geometry;
+            box.vertices = vertices;
+            box.count = count;
+            Bounds bounds(box.minimum, box.maximum);
+            for (int index = 0; index < count; ++index)
+            {
+                bounds.IncludePoint(vertices[index]);
+            }
+            box.valid = bounds.found && !(box.maximum - box.minimum).IsZero();
+        }
+        if (box.valid)
+        {
+            boxMin = box.minimum;
+            boxMax = box.maximum;
+        }
+    }
+
+    bool ResolveRenderBox(CEntity& entity, CVector& boxMin, CVector& boxMax, CVector& position, Utils::RotationBasis& rotation)
+    {
+        const auto type = entity.m_pRwObject ? RwObjectGetType(entity.m_pRwObject) : 0;
+        auto* frame = type == rpATOMIC ? RpAtomicGetFrame(entity.m_pRwAtomic)
+            : type == rpCLUMP          ? RpClumpGetFrame(entity.m_pRwClump)
+                                       : nullptr;
+        const auto* matrix = frame ? RwFrameGetLTM(frame) : nullptr;
+        if (!matrix)
+        {
+            return false;
+        }
+        position = matrix->pos;
+        rotation = { matrix->right, matrix->up, matrix->at };
+        if (type == rpATOMIC)
+        {
+            ReadAtomicLocalBox(entity, boxMin, boxMax);
+        }
+        return true;
+    }
+}
+
+void Selection::AppendRenderBounds(std::vector<std::array<CVector, 8>>& boxes)
+{
+    std::array<CVector, 8> corners;
+    std::size_t count = 0;
+    const auto addCorner = [&](const CVector& point)
+    {
+        corners[count++] = point;
+    };
+    const auto finishBox = [&]
+    {
+        if (count == corners.size())
+        {
+            boxes.push_back(corners);
+        }
+        count = 0;
+    };
+    if (g_scene)
+    {
+        ForEachSelectedItem(*g_scene,
+            [&](int index)
+            {
+                Bounds::ForEachItemCorner(*g_scene, index, g_scene->world[index], true, addCorner, 0.0f, false, ResolveRenderBox);
+                finishBox();
+            });
+    }
+    if (g_scenePicker)
+    {
+        for (const auto& entry : g_scenePicker->GetSelection())
+        {
+            Bounds::ForEachModelCorner(entry.nModelId, entry.posPivot, entry.rot, addCorner, entry.lastEntity, 1.0f, 0.0f,
+                ResolveRenderBox);
+            finishBox();
+        }
+    }
+}

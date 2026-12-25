@@ -7,7 +7,9 @@
 
 #include "plugin.h"
 
-static const uint8_t g_kHideHudDrawOn[1] = { 0xC3 };
+static const uint8_t g_kHideHudWidescreenSkipOn[2] = { 0x90, 0x90 };
+static const uint8_t g_kHideHudCrosshairsOn[1] = { 0xC3 };
+static const uint8_t g_kHideHudElementsOn[1] = { 0xC3 };
 static const uint8_t g_kHideHudDrawAfterFadeOn[1] = { 0xC3 };
 static const uint8_t g_kHideHudStationNameOn[1] = { 0x05 };
 
@@ -22,9 +24,11 @@ static const uint8_t g_kRenderInteriorsOn[1] = { 0xEB };
 
 GamePatches::GamePatches()
 {
-    m_hideHud[0] = { 0x58FAE0, 1, g_kHideHudDrawOn, {}, false };
-    m_hideHud[1] = { 0x58D490, 1, g_kHideHudDrawAfterFadeOn, {}, false };
-    m_hideHud[2] = { 0x53E4FA, 1, g_kHideHudStationNameOn, {}, false };
+    m_hideHud[0] = { 0x58FBBD, 2, g_kHideHudWidescreenSkipOn, {}, false };
+    m_hideHud[1] = { 0x58E020, 1, g_kHideHudCrosshairsOn, {}, false };
+    m_hideHud[2] = { 0x58FBC9, 1, g_kHideHudElementsOn, {}, false };
+    m_hideHud[3] = { 0x58D490, 1, g_kHideHudDrawAfterFadeOn, {}, false };
+    m_hideHud[4] = { 0x53E4FA, 1, g_kHideHudStationNameOn, {}, false };
 
     m_noRadio[0] = { 0x4EA042, 2, g_kNoRadio4Ea042On, {}, false };
     m_noRadio[1] = { 0x4EB66C, 6, g_kNoRadio4Eb66COn, {}, false };

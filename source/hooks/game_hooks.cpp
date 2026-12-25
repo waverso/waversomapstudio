@@ -66,7 +66,7 @@ GameHooks::GameHooks()
         return;
     }
 
-    if (!ValidateRenderLists())
+    if (!SetRenderLists(true))
     {
         Utils::FatalExit("Cannot expand renderer lists.");
     }
@@ -129,8 +129,6 @@ GameHooks::GameHooks()
         { &(PVOID&)m_originalSetIfInteriorIplIsRequired, (PVOID)HookSetIfInteriorIplIsRequired },
         { &(PVOID&)m_originalRwCameraBeginUpdate, (PVOID)HookRwCameraBeginUpdate },
         { &(PVOID&)m_originalSpriteCalcScreenCoors, (PVOID)HookSpriteCalcScreenCoors },
-        { &(PVOID&)m_originalAppendVisibleEntity, (PVOID)HookAppendVisibleEntity },
-        { &(PVOID&)m_originalAppendVisibleLod, (PVOID)HookAppendVisibleLod },
     };
 
     m_originalWndProc = (WndProcFn)SetWindowLongPtr(m_window, GWLP_WNDPROC, (LONG_PTR)HookWndProc);
@@ -158,6 +156,7 @@ GameHooks::GameHooks()
 
     if (result != NO_ERROR)
     {
+        SetRenderLists(false);
         SetWindowLongPtr(m_window, GWLP_WNDPROC, (LONG_PTR)m_originalWndProc);
         m_window = nullptr;
         m_originalWndProc = nullptr;
@@ -165,7 +164,6 @@ GameHooks::GameHooks()
         Utils::FatalExit("Failed to install hooks.");
     }
 
-    SetRenderLists(true);
     m_initialized = true;
 }
 
@@ -202,9 +200,8 @@ GameHooks::~GameHooks()
     {
         DetourTransactionAbort();
     }
-    if (result != NO_ERROR)
+    if (result != NO_ERROR || !SetRenderLists(false))
     {
         Utils::FatalExit("Failed to remove hooks.");
     }
-    SetRenderLists(false);
 }

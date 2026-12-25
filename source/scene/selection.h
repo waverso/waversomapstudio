@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <array>
+#include <vector>
+
 enum class GizmoPivot
 {
     Pivot,
@@ -30,6 +33,7 @@ namespace Selection
     bool GetDrawHighlight();
     void SetDrawHighlight(bool draw);
     bool ComputeBounds(CVector& outMinimum, CVector& outMaximum);
+    void AppendRenderBounds(std::vector<std::array<CVector, 8>>& boxes);
     bool ComputeChildrenBounds(const EditorScene& scene, int root, CVector& outMinimum, CVector& outMaximum);
     bool ComputeItemBounds(const EditorScene& scene, int root, const float rotation[3], CVector& outMinimum, CVector& outMaximum);
     bool ComputeFocusTarget(CVector& outCenter, float& outStandoff);

@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <array>
+#include <vector>
+
 #include "../rendering/d3d9_procedural_mesh.h"
 #include "../utils/d3dx_math_compat.h"
 #include "../utils/transform_math.h"
@@ -50,6 +53,7 @@ class Gizmos
     ~Gizmos();
 
     void ProcessInput();
+    void CaptureSelectionBounds();
     void Render();
     void RenderAxisIndicator();
     void DrawAxisIndicatorLabels();
@@ -158,6 +162,7 @@ class Gizmos
     bool m_rotationEnabled = true;
     bool m_visible = true;
     bool m_selectionBoundsVisible = false;
+    std::vector<std::array<CVector, 8>> m_selectionBoxes;
     float m_translationGridSnap = 5.0f;
     float m_rotationGridSnap = 45.f;
 

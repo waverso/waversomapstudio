@@ -357,7 +357,7 @@ void Gui::DrawEditor()
             DrawLabel(dl, "Updates");
             ImGui::SetCursorPosX(Theme::g_propertyLabelWidth);
             static constexpr unsigned intervals[] = { 0, 1, 7, 30 };
-            static constexpr const char* labels[] = { "Never", "Every Day", "Every Week", "Every Month" };
+            static constexpr const char* labels[] = { "Never Check", "Check Every Day", "Check Every Week", "Check Every Month" };
             const auto selected
                 = std::find(std::begin(intervals), std::end(intervals), m_updateCheckDays) - std::begin(intervals);
             if (ImCustom::BeginCombo("##update_check_interval", labels[selected], innerW - Theme::g_propertyLabelWidth))

@@ -55,7 +55,7 @@ void Gizmos::Render()
     }
     if (!m_visible || m_mode == GizmoMode::None)
     {
-        bool hasBounds = m_selectionBoundsVisible && Selection::TotalCount() > 0;
+        bool hasBounds = !m_selectionBoxes.empty();
         if (g_scene)
         {
             for (int index = 0; index < g_scene->count; ++index)

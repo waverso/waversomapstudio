@@ -288,7 +288,8 @@
     <None Include="resources\font_preview_atlas.bin" />
     <None Include="resources\waversomapstudio_races.inc" />
     <None Include="version.txt" />
-    <None Include="README.md" />
+    <None Include=".github\README.md" />
+    <None Include=".github\FUNDING.yml" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{95AF23C0-013B-9184-0A4C-14797656ED84}</ProjectGuid>

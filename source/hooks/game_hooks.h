@@ -87,7 +87,6 @@ class GameHooks
     using SetIfIplFn = void(__cdecl*)(const CVector2D&, IplDef*);
     using RwCameraBeginUpdateFn = RwCamera*(__cdecl*)(RwCamera*);
     using SpriteCalcScreenCoorsFn = bool(__cdecl*)(const RwV3d&, RwV3d*, float*, float*, bool, bool);
-    using RenderListAppendFn = void(__cdecl*)();
 
     static LRESULT __stdcall HookWndProc(HWND, UINT, WPARAM, LPARAM);
     static HRESULT __stdcall HookPresent(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
@@ -137,8 +136,6 @@ class GameHooks
     SetIfIplFn m_originalSetIfInteriorIplIsRequired = nullptr;
     RwCameraBeginUpdateFn m_originalRwCameraBeginUpdate = nullptr;
     SpriteCalcScreenCoorsFn m_originalSpriteCalcScreenCoors = nullptr;
-    RenderListAppendFn m_originalAppendVisibleEntity = (RenderListAppendFn)0x553521;
-    RenderListAppendFn m_originalAppendVisibleLod = (RenderListAppendFn)0x5534ED;
 };
 
 extern GameHooks* g_gameHooks;

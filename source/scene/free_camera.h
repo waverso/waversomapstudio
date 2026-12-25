@@ -29,10 +29,13 @@ class FreeCamera
     void GetCameraVectors(CVector& outForward, CVector& outRight, CVector& outUp);
     void GetGizmoCameraVectors(D3DXVECTOR3& outForward, D3DXVECTOR3& outRight, D3DXVECTOR3& outUp);
     void BeginVisualNavigationRender();
+    void BeginVisualOverlayRender();
     void ApplyVisualNavigationRender();
     void SetVisualWorldProjectionPass(bool active);
     bool RemapVisualScreenCoordinates(RwV3d& screen) const;
     bool GetVisualOverlayOffsetX(float& outOffset) const;
+    void BeginHudRender();
+    void EndHudRender();
     bool ScreenToWorldRayForPicking(float sx, float sy, CVector& outOrigin, CVector& outDir) const;
     void EndVisualNavigationRender();
     void GetYawPitch(float& outYaw, float& outPitch) const;
@@ -119,12 +122,16 @@ class FreeCamera
     bool m_gamePositionWasActive = false;
     bool m_visualViewportActive = false;
     bool m_visualWorldProjectionPass = false;
+    bool m_visualOverlayPass = false;
     D3DVIEWPORT9 m_visualViewportSaved = {};
     D3DMATRIX m_visualProjectionSaved = {};
     D3DMATRIX m_visualRwProjectionSaved = {};
+    D3DMATRIX m_visualWorldProjection = {};
     D3DVIEWPORT9 m_visualViewportApplied = {};
     D3DMATRIX m_visualProjectionApplied = {};
     bool m_visualRayStateValid = false;
+    bool m_hudViewShifted = false;
+    float m_hudViewSaved[4] = {};
 };
 
 extern FreeCamera* g_freeCamera;

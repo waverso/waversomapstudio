@@ -102,6 +102,15 @@ void Gizmos::RenderBoxAreaHandles(const Frame& f)
     m_device->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
 }
 
+void Gizmos::CaptureSelectionBounds()
+{
+    m_selectionBoxes.clear();
+    if (m_device && m_selectionBoundsVisible && g_freeCamera->m_active)
+    {
+        Selection::AppendRenderBounds(m_selectionBoxes);
+    }
+}
+
 void Gizmos::RenderSceneBounds()
 {
     using Vertex = LineRenderer::Vertex;
@@ -109,7 +118,7 @@ void Gizmos::RenderSceneBounds()
     edges.clear();
     static std::vector<Curves::Marker> markers;
     markers.clear();
-    auto addBox = [&](const D3DXVECTOR3(&corners)[8], D3DCOLOR color)
+    auto addBox = [&](const auto& corners, D3DCOLOR color)
     {
         for (int corner = 0; corner < 8; ++corner)
         {
@@ -169,19 +178,10 @@ void Gizmos::RenderSceneBounds()
         BuildBoxAreaCorners(D3DXVECTOR3(position.x, position.y, position.z), data.boxArea.Get(), corners);
         addBox(corners, data.boxArea.Get().GetColorARGB() | 0xFF000000u);
     }
-    if (m_selectionBoundsVisible)
+    const D3DCOLOR selectionColor = Theme::Argb(Theme::g_accent);
+    for (const auto& corners : m_selectionBoxes)
     {
-        CVector minimum, maximum;
-        if (Selection::ComputeBounds(minimum, maximum))
-        {
-            D3DXVECTOR3 corners[8];
-            for (int corner = 0; corner < 8; ++corner)
-            {
-                corners[corner] = D3DXVECTOR3(
-                    corner & 1 ? maximum.x : minimum.x, corner & 2 ? maximum.y : minimum.y, corner & 4 ? maximum.z : minimum.z);
-            }
-            addBox(corners, Theme::Argb(Theme::g_accent));
-        }
+        addBox(corners, selectionColor);
     }
     if (g_scene)
     {

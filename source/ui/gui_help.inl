@@ -299,7 +299,15 @@ static void DrawStudioInfoModal()
         return;
     }
     const ImVec2 display = ImGui::GetIO().DisplaySize;
-    const float width = floorf(ImMin(Ui::Px(380.0f), display.x - Theme::g_outerPadding * 2));
+    const char* buttonLabels[] = { "Update Check", "GitHub", "YouTube", "Donate" };
+    float buttonWidths[std::size(buttonLabels)];
+    float rowWidth = Theme::g_padding * (std::size(buttonLabels) - 1);
+    for (int i = 0; i < std::size(buttonLabels); ++i)
+    {
+        buttonWidths[i] = ImGui::CalcTextSize(buttonLabels[i]).x + Theme::g_iconSize + Theme::g_padding * 3;
+        rowWidth += buttonWidths[i];
+    }
+    const float width = floorf(ImMin(ceilf(rowWidth) + Theme::g_outerPadding * 2, display.x - Theme::g_outerPadding * 2));
     const float innerWidth = width - Theme::g_outerPadding * 2;
     const float rowHeight = ImGui::GetFontSize() + Ui::Px(3.0f);
     DrawModalBackdrop("##StudioInfoBackdrop");
@@ -345,14 +353,6 @@ static void DrawStudioInfoModal()
         DrawClippedListBorder(min, max, draw->GetClipRectMin(), draw->GetClipRectMax());
         ImGui::PopStyleVar(2);
         ImGui::EndChild();
-        const char* buttonLabels[] = { "Check Update", "GitHub", "YouTube" };
-        float buttonWidths[std::size(buttonLabels)];
-        float rowWidth = Theme::g_padding * (std::size(buttonLabels) - 1);
-        for (int i = 0; i < std::size(buttonLabels); ++i)
-        {
-            buttonWidths[i] = ImGui::CalcTextSize(buttonLabels[i]).x + Theme::g_iconSize + Theme::g_padding * 3;
-            rowWidth += buttonWidths[i];
-        }
         for (float& buttonWidth : buttonWidths)
         {
             buttonWidth += (innerWidth - rowWidth) / std::size(buttonLabels);
@@ -381,6 +381,11 @@ static void DrawStudioInfoModal()
         if (IconLabelButton("##studio_youtube", buttonLabels[2], g_icons->youTubeTexture, buttonWidths[2]))
         {
             OpenStudioLink(StudioInfo::YouTubeUrl);
+        }
+        ImGui::SameLine(0, Theme::g_padding);
+        if (IconLabelButton("##studio_donate", buttonLabels[3], g_icons->heartTexture, buttonWidths[3]))
+        {
+            OpenStudioLink(StudioInfo::DonateUrl);
         }
         ImGui::EndGroup();
         DrawModalFooter();

@@ -392,6 +392,15 @@ void SampIntegration::EnterEdit()
         m_lobbyPatched = true;
     }
 
+    if (!m_textDrawPatched && m_fn.textDrawPoolDraw)
+    {
+        plugin::patch::GetRaw(m_base + m_fn.textDrawPoolDraw, &m_textDrawSaved, 1);
+        uint8_t ret = 0xC3;
+        plugin::patch::SetRaw(m_base + m_fn.textDrawPoolDraw, &ret, 1);
+        FlushInstructionCache(GetCurrentProcess(), (void*)(m_base + m_fn.textDrawPoolDraw), 1);
+        m_textDrawPatched = true;
+    }
+
     if (!m_r1WeatherPatched && m_ver == SampVersion::V037R1)
     {
         const uintptr_t addr = m_base + 0x9C130;
@@ -434,6 +443,13 @@ bool SampIntegration::ExitEdit()
         plugin::patch::SetRaw(m_base + m_fn.processLobby, &m_lobbySaved, 1);
         FlushInstructionCache(GetCurrentProcess(), (void*)(m_base + m_fn.processLobby), 1);
         m_lobbyPatched = false;
+    }
+
+    if (m_textDrawPatched)
+    {
+        plugin::patch::SetRaw(m_base + m_fn.textDrawPoolDraw, &m_textDrawSaved, 1);
+        FlushInstructionCache(GetCurrentProcess(), (void*)(m_base + m_fn.textDrawPoolDraw), 1);
+        m_textDrawPatched = false;
     }
 
     if (m_r1WeatherPatched)
@@ -487,9 +503,13 @@ void SampIntegration::Update()
         }
         m_base = (uintptr_t)h;
 
-        if (!m_versionResolved && !ResolveVersion())
+        if (m_ver == SampVersion::None)
         {
-            return;
+            if (const char* error = ResolveVersion())
+            {
+                Utils::FatalExit(error);
+                return;
+            }
         }
         if (!m_overlayHooksInstalled && !InstallOverlayHooks())
         {

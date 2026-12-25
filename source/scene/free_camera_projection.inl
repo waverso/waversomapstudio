@@ -41,24 +41,23 @@ void FreeCamera::BeginVisualNavigationRender()
     m_visualProjectionApplied = m_visualProjectionSaved;
     m_visualProjectionApplied._11 /= appliedRatio;
 
-    if (FAILED(device->SetViewport(&m_visualViewportApplied)))
-    {
-        return;
-    }
-    RenderWareProjectionMatrix() = m_visualProjectionApplied;
-    RenderWareActiveViewProjection() = nullptr;
-    RwD3D9SetTransform(D3DTS_PROJECTION, &m_visualProjectionApplied);
-    if (FAILED(device->SetTransform(D3DTS_PROJECTION, &m_visualProjectionApplied)))
-    {
-        RenderWareProjectionMatrix() = m_visualRwProjectionSaved;
-        RenderWareActiveViewProjection() = nullptr;
-        RwD3D9SetTransform(D3DTS_PROJECTION, &m_visualProjectionSaved);
-        device->SetTransform(D3DTS_PROJECTION, &m_visualProjectionSaved);
-        device->SetViewport(&m_visualViewportSaved);
-        return;
-    }
+    const float clipOffset = appliedRatio - 1.0f;
+    m_visualWorldProjection = m_visualProjectionSaved;
+    m_visualWorldProjection._11 += clipOffset * m_visualProjectionSaved._14;
+    m_visualWorldProjection._21 += clipOffset * m_visualProjectionSaved._24;
+    m_visualWorldProjection._31 += clipOffset * m_visualProjectionSaved._34;
+    m_visualWorldProjection._41 += clipOffset * m_visualProjectionSaved._44;
+
+    m_visualOverlayPass = false;
     m_visualViewportActive = true;
     m_visualRayStateValid = true;
+    ApplyVisualNavigationRender();
+}
+
+void FreeCamera::BeginVisualOverlayRender()
+{
+    m_visualOverlayPass = true;
+    ApplyVisualNavigationRender();
 }
 
 void FreeCamera::ApplyVisualNavigationRender()
@@ -68,11 +67,12 @@ void FreeCamera::ApplyVisualNavigationRender()
         return;
     }
     IDirect3DDevice9* device = g_gameHooks->m_device;
-    RenderWareProjectionMatrix() = m_visualProjectionApplied;
+    const D3DMATRIX& projection = m_visualOverlayPass ? m_visualProjectionApplied : m_visualWorldProjection;
+    RenderWareProjectionMatrix() = projection;
     RenderWareActiveViewProjection() = nullptr;
-    device->SetViewport(&m_visualViewportApplied);
-    RwD3D9SetTransform(D3DTS_PROJECTION, &m_visualProjectionApplied);
-    device->SetTransform(D3DTS_PROJECTION, &m_visualProjectionApplied);
+    device->SetViewport(m_visualOverlayPass ? &m_visualViewportApplied : &m_visualViewportSaved);
+    RwD3D9SetTransform(D3DTS_PROJECTION, &projection);
+    device->SetTransform(D3DTS_PROJECTION, &projection);
 }
 
 void FreeCamera::SetVisualWorldProjectionPass(bool active)
@@ -109,6 +109,43 @@ bool FreeCamera::GetVisualOverlayOffsetX(float& outOffset) const
         = static_cast<float>(m_visualViewportApplied.X) + static_cast<float>(m_visualViewportApplied.Width) * 0.5f;
     outOffset = visualCenterX - nativeCenterX;
     return fabsf(outOffset) > 0.001f;
+}
+
+void FreeCamera::BeginHudRender()
+{
+    float offsetX = 0.0f;
+    if (m_hudViewShifted || !GetVisualOverlayOffsetX(offsetX))
+    {
+        return;
+    }
+
+    CMatrix& view = TheCamera.m_mViewMatrix;
+    m_hudViewSaved[0] = view.right.x;
+    m_hudViewSaved[1] = view.up.x;
+    m_hudViewSaved[2] = view.at.x;
+    m_hudViewSaved[3] = view.pos.x;
+
+    const float offsetRatio = offsetX / static_cast<float>(m_visualViewportSaved.Width);
+    view.right.x += offsetRatio * view.right.z;
+    view.up.x += offsetRatio * view.up.z;
+    view.at.x += offsetRatio * view.at.z;
+    view.pos.x += offsetRatio * view.pos.z;
+    m_hudViewShifted = true;
+}
+
+void FreeCamera::EndHudRender()
+{
+    if (!m_hudViewShifted)
+    {
+        return;
+    }
+
+    CMatrix& view = TheCamera.m_mViewMatrix;
+    view.right.x = m_hudViewSaved[0];
+    view.up.x = m_hudViewSaved[1];
+    view.at.x = m_hudViewSaved[2];
+    view.pos.x = m_hudViewSaved[3];
+    m_hudViewShifted = false;
 }
 
 bool FreeCamera::ScreenToWorldRayForPicking(float sx, float sy, CVector& outOrigin, CVector& outDir) const
